@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Globo de Bingo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: festa de salão paroquial, alegre, barulhenta, legível de longe numa TV
+   IDEA: o painel luminoso de um salão de bingo, com globo de arame, locutor e confete
+   PICTURE: globo de bingo em SVG com 75 bolinhas que giram, quase param, e soltam a sorteada
+   COLOUR and TYPE: cada tema de festa tinge o fundo; uma cor por letra (B vermelho, I laranja, N amarelo, G verde, O azul); Bungee nos números, Nunito no texto
+   LAYOUT: globo + bola + frase à esquerda; painel BINGO à direita; histórico embaixo; janelas para tema, cartelas e conferência */
+:root{color-scheme:light dark;
+  --bg:light-dark(#eef4f3,#08232a);--panel:light-dark(#ffffff,#0f333c);--ink:light-dark(#10282d,#eaf6f4);
+  --muted:light-dark(#5c7378,#93b3b2);--line:light-dark(#d3e2e0,#1f4a53);--off:light-dark(#e6eeed,#143d46);--offink:light-dark(#9bb0b1,#4f7a80);
+  --band:#0c5560;--B:#e8384f;--I:#f6801f;--N:#f2b705;--G:#21a366;--O:#2f7fe0;--gold:#e9b42b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;transition:background .5s}
+h1,h2,h3{font-family:Bungee,Impact,sans-serif;font-weight:400}
+#deco{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+#deco span{position:absolute;opacity:.2;animation:flt 7s ease-in-out infinite alternate}
+@keyframes flt{to{transform:translateY(-18px) rotate(12deg)}}
+header,main{position:relative;z-index:1}
+header{background:var(--band);color:#fff;padding:12px max(4vw,16px);display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;transition:background .5s}
+header h1{margin:0;font-size:clamp(26px,4vw,40px);line-height:1.05;letter-spacing:.02em}
+header h1 span:nth-child(1){color:#ff8a98}header h1 span:nth-child(2){color:#ffb36b}header h1 span:nth-child(3){color:#ffd84d}header h1 span:nth-child(4){color:#6fe0a6}header h1 span:nth-child(5){color:#8fc0ff}
+.tlabel{font-weight:800;font-size:17px;opacity:.95}
+header nav{display:flex;gap:8px;flex-wrap:wrap;margin-inline-start:auto}
+header nav button{background:#ffffff1f;color:#fff;border-color:#ffffff59;font-size:16px;min-height:44px;padding:0 14px}
+header nav button:hover{background:#ffffff33}
+.count{font-weight:800;font-size:17px;white-space:nowrap}
+main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(16px,2.5vw,32px);padding:clamp(16px,3vw,36px) max(4vw,16px);max-width:1400px;margin:0 auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:clamp(16px,2vw,26px)}
+.left{display:grid;gap:clamp(16px,2vw,24px);align-content:start}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:center}
+.globe{width:100%;max-width:340px;justify-self:center;display:block}
+.now{text-align:center}
+.lbl{font-weight:800;color:var(--muted);font-size:15px;margin:0 0 8px}
+.ball{--c:var(--off);position:relative;width:clamp(150px,17vw,210px);aspect-ratio:1;border-radius:50%;margin:0 auto;display:grid;place-content:center;
+  background:radial-gradient(circle at 34% 28%,#fff8 0 12%,transparent 34%),radial-gradient(circle at 50% 50%,var(--c) 0 62%,color-mix(in srgb,var(--c),#000 30%) 100%);box-shadow:0 14px 30px #0004}
+.ball .face{background:#fff;color:#111;border-radius:50%;width:clamp(100px,11.5vw,142px);aspect-ratio:1;display:grid;place-content:center;line-height:1}
+.ball .l{font-family:Bungee,sans-serif;font-size:clamp(22px,2.6vw,32px);color:var(--c)}
+.ball .n{font-family:Bungee,sans-serif;font-size:clamp(46px,5.6vw,72px)}
+.ball.empty .face{background:transparent;color:var(--offink)}
+.ball.ouro{box-shadow:0 0 0 6px var(--gold),0 0 40px 8px #f5c84a99}
+.ball.maluca{box-shadow:0 0 0 6px #b14ce0,0 0 40px 8px #b14ce099}
+.ball .tag{position:absolute;bottom:-10px;left:50%;translate:-50% 0;white-space:nowrap;background:var(--gold);color:#3a2600;font:800 13px Nunito,sans-serif;padding:2px 10px;border-radius:99px}
+.ball.maluca .tag{background:#b14ce0;color:#fff}
+.now .txt{margin-top:16px;font-family:Bungee,sans-serif;font-size:clamp(22px,2.6vw,30px);line-height:1.1}
+.now .sub{color:var(--muted);font-weight:700;min-height:1.5em}
+.pop{animation:pop .7s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{0%{transform:scale(.2) translateY(-60px);opacity:0}100%{transform:none;opacity:1}}
+.shake{animation:shk .5s}
+@keyframes shk{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.frase{grid-column:1/-1;margin:0;padding:14px 18px;border-radius:16px;background:var(--off);text-align:center;font-weight:800;font-style:italic;font-size:clamp(20px,2.2vw,28px);line-height:1.25;text-wrap:balance;min-height:64px;display:grid;place-content:center}
+.frase.wait{font-style:normal;font-weight:700;font-size:16px;color:var(--muted)}
+.coment{grid-column:1/-1;margin:-6px 0 0;text-align:center;color:var(--muted);font-weight:800;font-size:17px;min-height:1.5em}
+.especial{grid-column:1/-1;display:none;gap:4px;text-align:center;padding:14px 18px;border-radius:16px;border:3px dashed var(--gold);background:color-mix(in srgb,var(--gold) 14%,transparent)}
+.especial.maluca{border-color:#b14ce0;background:color-mix(in srgb,#b14ce0 12%,transparent)}
+.especial.on{display:grid}
+.especial b{font:20px/1.2 Bungee,sans-serif}
+.especial span{font-weight:800;font-size:18px}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+button{font:800 17px Nunito,sans-serif;min-height:48px;border-radius:14px;border:2px solid transparent;padding:0 18px;cursor:pointer;color:inherit}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--N);outline-offset:3px}
+#draw{flex:1 1 180px;background:var(--B);color:#fff;font-size:22px;box-shadow:0 5px 0 #a51d32}
+#draw:active{transform:translateY(3px);box-shadow:0 2px 0 #a51d32}
+#draw:disabled{opacity:.55;cursor:not-allowed}
+#bingo{flex:1 1 150px;background:var(--gold);color:#3a2600;font:24px Bungee,sans-serif;box-shadow:0 5px 0 #a9791a}
+#bingo:active{transform:translateY(3px);box-shadow:0 2px 0 #a9791a}
+.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.vsel{display:flex;align-items:center;gap:8px;font-weight:800;border:2px solid var(--line);border-radius:14px;padding:0 6px 0 14px;min-height:48px}
+.vsel select{font:700 16px Nunito,sans-serif;min-height:40px;border:0;border-radius:10px;background:var(--off);color:var(--ink);padding:0 8px;max-width:220px}
+.ghost[aria-pressed=true]{opacity:.6;text-decoration:line-through}
+.prev ul{list-style:none;margin:0;padding:0;display:flex;gap:10px;flex-wrap:wrap}
+.prev li{--c:var(--off);display:flex;align-items:center;gap:6px;padding:6px 14px 6px 6px;border-radius:99px;background:var(--off);font-weight:800;opacity:.9}
+.prev li b{width:34px;height:34px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-content:center;font:16px Bungee,sans-serif}
+.none{color:var(--muted);margin:0;font-weight:700}
+.hint{color:var(--muted);font-size:14px;margin:0}
+.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,1vw,12px)}
+.col{display:grid;gap:clamp(4px,.6vw,7px);align-content:start}
+.col h2{margin:0 0 4px;text-align:center;color:#fff;background:var(--c);border-radius:12px;font-size:clamp(24px,3vw,38px);line-height:1.3}
+.cell{text-align:center;border-radius:10px;background:var(--off);color:var(--offink);font:clamp(14px,1.5vw,20px)/1 Bungee,sans-serif;padding:clamp(5px,.7vw,9px) 0;transition:background .3s,color .3s,transform .3s}
+.cell.on{background:var(--c);color:#fff}
+.cell.last{transform:scale(1.12);box-shadow:0 0 0 3px var(--ink)}
+.cell.star{outline:3px solid var(--gold);outline-offset:-3px}
+.hist{grid-column:1/-1}
+.hist .top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.hist h2{margin:0;font-size:24px}
+.hist ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.hist li{--c:var(--off);border:2px solid var(--c);border-radius:10px;padding:3px 10px;font-weight:800;white-space:nowrap}
+.hist li i{font-style:normal;color:var(--muted);font-weight:700}
+.hist li b{color:var(--c);font-family:Bungee,sans-serif;font-weight:400}
+.hist li.sp{background:color-mix(in srgb,var(--gold) 22%,transparent)}
+#cage{transform-origin:150px 140px}
+/* janelas */
+.modal{position:fixed;inset:0;background:#000a;display:none;place-items:center;padding:16px;z-index:30}
+.modal.open{display:grid}
+.modal>.card{width:min(440px,100%);max-height:calc(100vh - 32px);overflow:auto;position:relative}
+.modal>.card.wide{width:min(980px,100%)}
+.modal h3{font-size:clamp(22px,3vw,28px);line-height:1.1;margin:0 40px 10px 0}
+.modal .x{position:absolute;top:10px;right:10px;min-height:44px;width:44px;padding:0;background:var(--off);font-size:22px}
+.modal .btns{margin-top:16px}
+#modal .card{text-align:center}#modal h3{margin-inline-end:0}#modal .btns{justify-content:center}
+.main-btn{background:var(--B);color:#fff}
+label.f{display:grid;gap:4px;font-weight:800}
+input[type=text],input[type=number],input[type=search],textarea{font:16px Nunito,sans-serif;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+textarea{min-height:90px;resize:vertical}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0}
+.radios{display:flex;gap:8px 18px;flex-wrap:wrap;margin:10px 0;font-weight:700}
+.radios label{display:flex;gap:6px;align-items:center;min-height:36px}
+.status{font-weight:800;min-height:1.5em;margin:10px 0 0}
+/* temas */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;margin-top:10px}
+.chips button{flex:none;min-height:40px;font-size:15px;padding:0 14px;background:var(--off)}
+.chips button.on{background:var(--band);color:#fff}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px;margin-top:6px}
+.tgrid button{display:grid;justify-items:center;gap:2px;padding:12px 8px;min-height:112px;background:var(--off);border-radius:16px;font-size:15px;line-height:1.2;text-align:center}
+.tgrid button:hover{border-color:var(--line);transform:translateY(-2px)}
+.tgrid button.on{border-color:var(--band);background:color-mix(in srgb,var(--band) 18%,var(--off))}
+.tgrid .e{font-size:40px;line-height:1.1}
+.tgrid small{color:var(--muted);font-weight:700;font-size:12px}
+/* conferir */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+.tabs button{background:var(--off);min-height:44px}
+.tabs button.on{background:var(--band);color:#fff}
+.mini{display:grid;grid-template-columns:repeat(5,minmax(0,52px));gap:5px;margin:14px 0 6px}
+.mini div{aspect-ratio:1;display:grid;place-content:center;border-radius:9px;background:var(--off);color:var(--offink);font:16px Bungee,sans-serif}
+.mini .h{background:var(--c);color:#fff}
+.mini .on{background:var(--G);color:#fff}
+.mini .free{background:var(--gold);color:#3a2600;font:800 11px Nunito,sans-serif}
+.mini .win{box-shadow:0 0 0 3px var(--ink)}
+.res{font:20px/1.2 Bungee,sans-serif;margin:8px 0}
+.res.ok{color:var(--G)}.res.no{color:var(--B)}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.stage{grid-template-columns:minmax(0,1fr)}.globe{max-width:240px}header nav{margin-inline-start:0}}
+@media(prefers-reduced-motion:reduce){.pop,.shake,#deco span{animation:none}.cell{transition:none}}
+</style>
+</head>
+<body>
+<div id="deco" aria-hidden="true"></div>
+<header>
+  <h1><span>B</span><span>I</span><span>N</span><span>G</span><span>O</span></h1>
+  <div class="tlabel" id="tlabel">Tema: Clássico</div>
+  <nav>
+    <button id="openTheme">Tema da festa</button>
+    <button id="openCards">Cartelas em PDF</button>
+    <button id="openCheck">Conferir bingo</button>
+  </nav>
+  <div class="count" id="count">0 de 75 números sorteados</div>
+</header>
+
+<main>
+  <section class="left">
+    <div class="card stage">
+      <svg class="globe" id="globe" viewBox="0 0 300 330" role="img" aria-label="Globo de bingo">
+        <defs>
+          <radialGradient id="glass" cx="38%" cy="30%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".6" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></radialGradient>
+          <linearGradient id="brass" x1="0" x2="1"><stop offset="0" stop-color="#8a5a12"/><stop offset=".45" stop-color="#f3c862"/><stop offset="1" stop-color="#8a5a12"/></linearGradient>
+        </defs>
+        <ellipse cx="150" cy="318" rx="118" ry="9" fill="#000" opacity=".18"/>
+        <path d="M70 312 L95 252 H205 L230 312 Z" fill="url(#brass)"/>
+        <rect x="58" y="306" width="184" height="14" rx="7" fill="#6e470e"/>
+        <rect x="140" y="236" width="20" height="28" fill="url(#brass)"/>
+        <g id="balls"></g>
+        <g id="cage" fill="none" stroke="url(#brass)" stroke-width="4">
+          <circle cx="150" cy="140" r="112"/>
+          <ellipse cx="150" cy="140" rx="112" ry="34"/>
+          <ellipse cx="150" cy="140" rx="34" ry="112"/>
+          <ellipse cx="150" cy="140" rx="80" ry="112"/>
+          <ellipse cx="150" cy="140" rx="112" ry="80"/>
+          <circle cx="150" cy="140" r="12" fill="url(#brass)"/>
+        </g>
+        <circle cx="150" cy="140" r="112" fill="url(#glass)"/>
+        <path d="M262 140 h22 v30" fill="none" stroke="#6e470e" stroke-width="8" stroke-linecap="round"/>
+        <circle cx="284" cy="174" r="9" fill="#6e470e"/>
+      </svg>
+      <div class="now">
+        <p class="lbl">Número sorteado</p>
+        <div class="ball empty" id="ball"><div class="face"><span class="l" id="bl">–</span><span class="n" id="bn">?</span></div></div>
+        <div class="txt" id="btxt">Pronto para começar</div>
+        <div class="sub" id="bsub">Aperte Sortear ou a tecla Espaço</div>
+      </div>
+      <p class="frase wait" id="frase" aria-live="polite">A frase de cada número aparece aqui</p>
+      <p class="coment" id="coment" aria-live="polite"></p>
+      <div class="especial" id="especial" aria-live="polite"><b id="esT"></b><span id="esX"></span></div>
+    </div>
+
+    <div class="btns">
+      <button id="draw">Sortear</button>
+      <button id="bingo">BINGO!</button>
+    </div>
+    <div class="btns">
+      <button class="ghost" id="mute" aria-pressed="false">Efeitos sonoros: ligados</button>
+      <button class="ghost" id="voice" aria-pressed="false">Locutor: ligado</button>
+      <label class="vsel" id="vselWrap" hidden>Voz <select id="vsel" aria-label="Voz do locutor"></select></label>
+      <button class="ghost" id="reset">Reiniciar</button>
+    </div>
+
+    <div class="card prev">
+      <p class="lbl">Últimos 5 números</p>
+      <ul id="prev"></ul>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="board" id="board"></div>
+  </section>
+
+  <section class="card hist">
+    <div class="top"><h2>Histórico</h2><p class="hint">Todos os números na ordem em que saíram. ★ marca as bolas especiais.</p></div>
+    <ol id="hist"></ol>
+  </section>
+</main>
+
+<!-- tema -->
+<div class="modal" id="mTheme" role="dialog" aria-modal="true" aria-labelledby="mThemeT">
+  <div class="card wide">
+    <button class="x" data-close aria-label="Fechar">×</button>
+    <h3 id="mThemeT">Escolha o tema da festa</h3>
+    <p class="hint" id="tcount"></p>
+    <input type="search" id="tsearch" placeholder="Buscar tema: Natal, praia, pizza…" aria-label="Buscar tema" style="margin-top:10px">
+    <div class="chips" id="chips"></div>
+    <div class="tgrid" id="tgrid"></div>
+  </div>
+</div>
+
+<!-- cartelas -->
+<div class="modal" id="mCards" role="dialog" aria-modal="true" aria-labelledby="mCardsT">
+  <div class="card">
+    <button class="x" data-close aria-label="Fechar">×</button>
+    <h3 id="mCardsT">Cartelas em PDF</h3>
+    <p class="hint">Quatro cartelas por folha A4, com o centro LIVRE. Cada cartela tem série e número, para conferir o bingo depois.</p>
+    <div class="row">
+      <label class="f">Quantidade de cartelas<input type="number" id="qty" min="1" max="1000" value="20"></label>
+      <label class="f">Série<input type="number" id="serie" min="1" max="99999"></label>
+    </div>
+    <label class="f">Título na cartela<input type="text" id="ctitle" maxlength="40" value="Bingo da Festa"></label>
+    <div class="btns"><button class="main-btn" id="genPdf">Gerar PDF</button><button class="ghost" data-close>Cancelar</button></div>
+    <p class="status" id="pdfStatus" aria-live="polite"></p>
+  </div>
+</div>
+
+<!-- conferir -->
+<div class="modal" id="mCheck" role="dialog" aria-modal="true" aria-labelledby="mCheckT">
+  <div class="card">
+    <button class="x" data-close aria-label="Fechar">×</button>
+    <h3 id="mCheckT">Conferir bingo</h3>
+    <div class="tabs"><button class="on" data-tab="c">Cartela do PDF</button><button data-tab="m">Digitar números</button></div>
+    <div id="paneC">
+      <div class="radios"><label><input type="radio" name="rule" value="linha" checked> Linha, coluna ou diagonal</label><label><input type="radio" name="rule" value="cheia"> Cartela cheia</label></div>
+      <div class="row">
+        <label class="f">Série<input type="number" id="ckSerie" min="1"></label>
+        <label class="f">Número da cartela<input type="number" id="ckNum" min="1" placeholder="ex.: 7"></label>
+      </div>
+    </div>
+    <div id="paneM" hidden>
+      <label class="f" style="margin-top:12px">Números da linha que fechou (ou da cartela inteira)<textarea id="ckList" placeholder="ex.: 4 22 33 51 70"></textarea></label>
+    </div>
+    <div class="btns"><button class="main-btn" id="doCheck">Conferir</button><button class="ghost" data-close id="contBtn">Continuar o jogo</button></div>
+    <div id="ckOut" aria-live="polite"></div>
+  </div>
+</div>
+
+<!-- aviso -->
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
+  <div class="card"><h3 id="mt"></h3><p id="mp"></p><div class="btns" id="mb"></div></div>
+</div>
+
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<script>
+{
+const L='BINGO', COL=['var(--B)','var(--I)','var(--N)','var(--G)','var(--O)'], HEX=['#e8384f','#f6801f','#f2b705','#21a366','#2f7fe0'];
+const letter=n=>L[Math.floor((n-1)/15)], color=n=>COL[Math.floor((n-1)/15)];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cap=async n=>{try{return window.claude&&window.claude.use?await window.claude.use(n):null}catch(e){return null}};
+
+/* frases cantadas antes de cada número (edite à vontade) */
+const FRASES=["Começou o jogo!", "Patinho na lagoa", "Os três porquinhos", "Cadeira virada", "Cinco dedos da mão", "Meia dúzia", "Conta de mentiroso", "Boneco de neve", "Meia dúzia plantando bananeira", "Craque do time, camisa 10", "Time completo, onze em campo", "Uma dúzia", "Sorte ou azar?", "Duas semanas", "Menina moça, debutante", "Já pode votar", "Quase de maior", "Maioridade", "Pavão do jogo do bicho", "Nota de vinte", "Vinte e um, ganhou no carteado", "Dois patinhos na lagoa", "Camisa do Jordan", "Rapaz alegre", "Noite de Natal", "Letras do alfabeto", "Estados do Brasil", "Fevereiro comum", "Fevereiro bissexto", "Trintão", "Virada do ano", "Dentes na boca", "Idade de Cristo", "Passou dos trinta", "Três vezes onze e mais dois", "Três dúzias", "Temperatura do corpo", "Calibre 38", "Trinta e nove graus, febre!", "Quarentona e enxuta", "Passou dos quarenta", "A resposta para tudo", "Sapato quarenta e três, pé grande", "Duas cadeiras viradas", "Fim do primeiro tempo", "Cromossomos do ser humano", "Sete da sorte no final", "Quatro dúzias", "Quase meio século", "Meio século", "Uma boa ideia", "Semanas do ano", "Uma semana a mais no ano", "Seis vezes nove", "Duas mãos abertas", "Tabuada difícil: sete vezes oito", "Cinco e sete, doze na soma", "Copa de 58, primeira estrela", "Quase sessentão", "Sessentão", "Sessenta e um, mais um no sessenta", "Copa de 62, bicampeão", "Nove vezes sete", "Casas do tabuleiro de xadrez", "Hora de aposentar", "Rota 66", "Seis e sete, treze: sorte ou azar?", "O ano que não terminou", "De ponta-cabeça, vira-vira", "Copa de 70, tricampeão", "Setenta e um, mais um no setenta", "Seis dúzias", "Sete e três, dez: craque!", "Penúltima do globo", "Última bola do globo"];
+/* 365 temas: [imagem, nome, categoria] */
+const THEMES=[["🎆", "Ano Novo", "Datas e festas"], ["🎭", "Carnaval", "Datas e festas"], ["💘", "Dia dos Namorados", "Datas e festas"], ["🐰", "Páscoa", "Datas e festas"], ["🌽", "Festa Junina", "Datas e festas"], ["🎅", "Natal", "Datas e festas"], ["🎃", "Halloween", "Datas e festas"], ["💐", "Dia das Mães", "Datas e festas"], ["👔", "Dia dos Pais", "Datas e festas"], ["🧒", "Dia das Crianças", "Datas e festas"], ["👵", "Dia dos Avós", "Datas e festas"], ["🍎", "Dia do Professor", "Datas e festas"], ["🇧🇷", "Independência do Brasil", "Datas e festas"], ["🌍", "Dia da Terra", "Datas e festas"], ["🌳", "Dia da Árvore", "Datas e festas"], ["🍫", "Dia do Chocolate", "Datas e festas"], ["🎂", "Aniversário", "Datas e festas"], ["💍", "Casamento", "Datas e festas"], ["🍼", "Chá de Bebê", "Datas e festas"], ["🎓", "Formatura", "Datas e festas"], ["🍀", "Dia de São Patrício", "Datas e festas"], ["🤡", "Dia da Mentira", "Datas e festas"], ["🎊", "Réveillon na Praia", "Datas e festas"], ["🥳", "Festa Surpresa", "Datas e festas"], ["🪅", "Festa Mexicana", "Datas e festas"], ["🏮", "Ano Novo Chinês", "Datas e festas"], ["🕯️", "Noite das Velas", "Datas e festas"], ["🌷", "Dia da Mulher", "Datas e festas"], ["🦃", "Ação de Graças", "Datas e festas"], ["🎇", "Festa de Fim de Ano", "Datas e festas"], ["🎈", "Festa Infantil", "Datas e festas"], ["🫖", "Chá de Panela", "Datas e festas"], ["🍻", "Oktoberfest", "Datas e festas"], ["🥂", "Bodas de Ouro", "Datas e festas"], ["🔥", "Fogueira de São João", "Datas e festas"], ["🪁", "Festa da Pipa", "Datas e festas"], ["💃", "Baile de Máscaras", "Datas e festas"], ["🎀", "Outubro Rosa", "Datas e festas"], ["💙", "Novembro Azul", "Datas e festas"], ["🧧", "Festa da Sorte", "Datas e festas"], ["🕊️", "Dia da Paz", "Datas e festas"], ["📚", "Dia do Livro", "Datas e festas"], ["🐾", "Dia dos Animais", "Datas e festas"], ["🎄", "Véspera de Natal", "Datas e festas"], ["⛪", "Quermesse", "Datas e festas"], ["☀️", "Começo do Verão", "Estações e clima"], ["🍂", "Começo do Outono", "Estações e clima"], ["❄️", "Começo do Inverno", "Estações e clima"], ["🌸", "Começo da Primavera", "Estações e clima"], ["🌧️", "Dia de Chuva", "Estações e clima"], ["⛈️", "Tempestade", "Estações e clima"], ["🌈", "Arco-íris", "Estações e clima"], ["🌪️", "Tornado", "Estações e clima"], ["🌤️", "Manhã de Sol", "Estações e clima"], ["🌙", "Lua Cheia", "Estações e clima"], ["⭐", "Noite Estrelada", "Estações e clima"], ["🌅", "Pôr do Sol", "Estações e clima"], ["🌄", "Nascer do Sol", "Estações e clima"], ["☃️", "Boneco de Neve", "Estações e clima"], ["🌬️", "Ventania", "Estações e clima"], ["🌫️", "Neblina", "Estações e clima"], ["🔆", "Calorão", "Estações e clima"], ["🧊", "Frio de Rachar", "Estações e clima"], ["☔", "Guarda-chuva", "Estações e clima"], ["🌡️", "Onda de Calor", "Estações e clima"], ["🌊", "Praia", "Natureza"], ["⛰️", "Montanha", "Natureza"], ["🏕️", "Acampamento", "Natureza"], ["🌲", "Floresta", "Natureza"], ["🌵", "Deserto", "Natureza"], ["🌋", "Vulcão", "Natureza"], ["🏝️", "Ilha Tropical", "Natureza"], ["🌴", "Coqueiral", "Natureza"], ["🍄", "Cogumelos", "Natureza"], ["🌻", "Girassóis", "Natureza"], ["🌹", "Rosas", "Natureza"], ["🌷", "Tulipas", "Natureza"], ["🌺", "Hibisco", "Natureza"], ["🌼", "Margaridas", "Natureza"], ["🪴", "Jardim", "Natureza"], ["🍁", "Folhas de Bordo", "Natureza"], ["🌾", "Campo de Trigo", "Natureza"], ["🏞️", "Cachoeira", "Natureza"], ["🪨", "Caverna", "Natureza"], ["🌿", "Ervas", "Natureza"], ["🎋", "Bambuzal", "Natureza"], ["🪷", "Lago das Flores", "Natureza"], ["🌱", "Horta", "Natureza"], ["🍃", "Brisa", "Natureza"], ["🏔️", "Neve na Serra", "Natureza"], ["🐚", "Conchas", "Natureza"], ["🪸", "Recife de Coral", "Natureza"], ["🌳", "Parque", "Natureza"], ["🦋", "Jardim das Borboletas", "Natureza"], ["🪵", "Cabana de Madeira", "Natureza"], ["🐶", "Cachorros", "Animais"], ["🐱", "Gatos", "Animais"], ["🐭", "Ratinhos", "Animais"], ["🐹", "Hamster", "Animais"], ["🐇", "Coelhos", "Animais"], ["🦊", "Raposa", "Animais"], ["🐻", "Ursos", "Animais"], ["🐼", "Pandas", "Animais"], ["🐨", "Coala", "Animais"], ["🐯", "Tigre", "Animais"], ["🦁", "Leão", "Animais"], ["🐮", "Vaquinha", "Animais"], ["🐷", "Porquinho", "Animais"], ["🐸", "Sapo", "Animais"], ["🐵", "Macaco", "Animais"], ["🐔", "Galinha", "Animais"], ["🐧", "Pinguim", "Animais"], ["🐦", "Passarinho", "Animais"], ["🦆", "Patinhos", "Animais"], ["🦉", "Coruja", "Animais"], ["🦇", "Morcego", "Animais"], ["🐺", "Lobo", "Animais"], ["🐴", "Cavalo", "Animais"], ["🦄", "Unicórnio", "Animais"], ["🐝", "Abelha", "Animais"], ["🐛", "Lagarta", "Animais"], ["🐞", "Joaninha", "Animais"], ["🐢", "Tartaruga", "Animais"], ["🐍", "Cobra", "Animais"], ["🦕", "Dinossauro", "Animais"], ["🐙", "Polvo", "Animais"], ["🦑", "Lula", "Animais"], ["🦀", "Caranguejo", "Animais"], ["🐠", "Peixinho", "Animais"], ["🐬", "Golfinho", "Animais"], ["🐳", "Baleia", "Animais"], ["🦈", "Tubarão", "Animais"], ["🐊", "Jacaré", "Animais"], ["🦓", "Zebra", "Animais"], ["🦒", "Girafa", "Animais"], ["🐘", "Elefante", "Animais"], ["🦛", "Hipopótamo", "Animais"], ["🐪", "Camelo", "Animais"], ["🦘", "Canguru", "Animais"], ["🦥", "Bicho-preguiça", "Animais"], ["🦜", "Papagaio", "Animais"], ["🦩", "Flamingo", "Animais"], ["🦚", "Pavão", "Animais"], ["🐌", "Caracol", "Animais"], ["🦔", "Ouriço", "Animais"], ["🍕", "Pizza", "Comidas e bebidas"], ["🍔", "Hambúrguer", "Comidas e bebidas"], ["🌭", "Cachorro-quente", "Comidas e bebidas"], ["🍟", "Batata Frita", "Comidas e bebidas"], ["🌮", "Taco", "Comidas e bebidas"], ["🍣", "Sushi", "Comidas e bebidas"], ["🍜", "Lámen", "Comidas e bebidas"], ["🍝", "Macarronada", "Comidas e bebidas"], ["🥗", "Salada", "Comidas e bebidas"], ["🍦", "Sorvete", "Comidas e bebidas"], ["🍩", "Rosquinha", "Comidas e bebidas"], ["🍪", "Biscoito", "Comidas e bebidas"], ["🍰", "Bolo", "Comidas e bebidas"], ["🧁", "Cupcake", "Comidas e bebidas"], ["🍫", "Chocolate", "Comidas e bebidas"], ["🍬", "Bala", "Comidas e bebidas"], ["🍭", "Pirulito", "Comidas e bebidas"], ["🍿", "Pipoca", "Comidas e bebidas"], ["🥐", "Padaria", "Comidas e bebidas"], ["🥞", "Panqueca", "Comidas e bebidas"], ["🧇", "Waffle", "Comidas e bebidas"], ["🍉", "Melancia", "Comidas e bebidas"], ["🍓", "Morango", "Comidas e bebidas"], ["🍌", "Banana", "Comidas e bebidas"], ["🍍", "Abacaxi", "Comidas e bebidas"], ["🥥", "Coco", "Comidas e bebidas"], ["🍇", "Uva", "Comidas e bebidas"], ["🍒", "Cereja", "Comidas e bebidas"], ["🍋", "Limonada", "Comidas e bebidas"], ["🥑", "Abacate", "Comidas e bebidas"], ["🌽", "Milho Verde", "Comidas e bebidas"], ["🥕", "Cenoura", "Comidas e bebidas"], ["🍅", "Tomate", "Comidas e bebidas"], ["🧀", "Queijo", "Comidas e bebidas"], ["🍳", "Café da Manhã", "Comidas e bebidas"], ["🥩", "Churrasco", "Comidas e bebidas"], ["🍗", "Frango Assado", "Comidas e bebidas"], ["🥘", "Feijoada", "Comidas e bebidas"], ["🍲", "Sopa", "Comidas e bebidas"], ["🍛", "Curry", "Comidas e bebidas"], ["🥟", "Pastel", "Comidas e bebidas"], ["🫓", "Tapioca", "Comidas e bebidas"], ["🍢", "Espetinho", "Comidas e bebidas"], ["☕", "Café", "Comidas e bebidas"], ["🍵", "Chá", "Comidas e bebidas"], ["🥤", "Refrigerante", "Comidas e bebidas"], ["🧃", "Suco", "Comidas e bebidas"], ["🍹", "Drinque Tropical", "Comidas e bebidas"], ["🍯", "Mel", "Comidas e bebidas"], ["🥜", "Paçoca", "Comidas e bebidas"], ["⚽", "Futebol", "Esportes"], ["🏀", "Basquete", "Esportes"], ["🏐", "Vôlei", "Esportes"], ["🎾", "Tênis", "Esportes"], ["🏓", "Pingue-pongue", "Esportes"], ["🏸", "Badminton", "Esportes"], ["🏈", "Futebol Americano", "Esportes"], ["⚾", "Beisebol", "Esportes"], ["🥊", "Boxe", "Esportes"], ["🥋", "Judô", "Esportes"], ["🏊", "Natação", "Esportes"], ["🏄", "Surfe", "Esportes"], ["🚴", "Ciclismo", "Esportes"], ["🏃", "Corrida", "Esportes"], ["⛷️", "Esqui", "Esportes"], ["🛹", "Skate", "Esportes"], ["⛳", "Golfe", "Esportes"], ["🎳", "Boliche", "Esportes"], ["🏹", "Arco e Flecha", "Esportes"], ["🤸", "Ginástica", "Esportes"], ["🏋️", "Musculação", "Esportes"], ["🧗", "Escalada", "Esportes"], ["🛶", "Canoagem", "Esportes"], ["🏇", "Hipismo", "Esportes"], ["🤿", "Mergulho", "Esportes"], ["🏆", "Copa do Mundo", "Esportes"], ["🥇", "Olimpíadas", "Esportes"], ["♟️", "Xadrez", "Esportes"], ["🎯", "Dardos", "Esportes"], ["🏒", "Hóquei", "Esportes"], ["🚒", "Bombeiros", "Profissões"], ["🚓", "Polícia", "Profissões"], ["🩺", "Médicos", "Profissões"], ["🦷", "Dentista", "Profissões"], ["🍳", "Cozinheiros", "Profissões"], ["🚜", "Fazenda", "Profissões"], ["🔬", "Cientista", "Profissões"], ["👩‍🚀", "Astronauta", "Profissões"], ["✈️", "Piloto", "Profissões"], ["👷", "Construção", "Profissões"], ["💻", "Programador", "Profissões"], ["🖌️", "Pintor", "Profissões"], ["💇", "Cabeleireiro", "Profissões"], ["🔧", "Mecânico", "Profissões"], ["📮", "Carteiro", "Profissões"], ["🏫", "Escola", "Profissões"], ["🕵️", "Detetive", "Profissões"], ["🤹", "Malabarista", "Profissões"], ["🎙️", "Estrela do Rock", "Profissões"], ["💂", "Guarda Real", "Profissões"], ["⚖️", "Tribunal", "Profissões"], ["💉", "Enfermagem", "Profissões"], ["🌾", "Agricultura", "Profissões"], ["🧵", "Costureira", "Profissões"], ["📸", "Fotógrafo", "Profissões"], ["🎬", "Cineasta", "Profissões"], ["📰", "Jornalista", "Profissões"], ["🛒", "Supermercado", "Profissões"], ["💈", "Barbearia", "Profissões"], ["🧑‍🍳", "Confeitaria", "Profissões"], ["🗼", "Paris", "Lugares e viagens"], ["🗽", "Nova York", "Lugares e viagens"], ["🏯", "Japão", "Lugares e viagens"], ["🕌", "Mil e Uma Noites", "Lugares e viagens"], ["🏛️", "Grécia Antiga", "Lugares e viagens"], ["🗿", "Ilha de Páscoa", "Lugares e viagens"], ["🏰", "Castelo", "Lugares e viagens"], ["🎡", "Parque de Diversões", "Lugares e viagens"], ["🎢", "Montanha-Russa", "Lugares e viagens"], ["🎪", "Circo", "Lugares e viagens"], ["🏟️", "Estádio", "Lugares e viagens"], ["🚂", "Trem Antigo", "Lugares e viagens"], ["🛫", "Viagem de Avião", "Lugares e viagens"], ["🚢", "Cruzeiro", "Lugares e viagens"], ["🚀", "Foguete", "Lugares e viagens"], ["🚗", "Viagem de Carro", "Lugares e viagens"], ["🚌", "Excursão", "Lugares e viagens"], ["🛵", "Lambreta", "Lugares e viagens"], ["🚲", "Passeio de Bicicleta", "Lugares e viagens"], ["🗺️", "Caça ao Tesouro", "Lugares e viagens"], ["🧭", "Expedição", "Lugares e viagens"], ["🏖️", "Férias", "Lugares e viagens"], ["🦁", "Safári", "Lugares e viagens"], ["🇮🇹", "Itália", "Lugares e viagens"], ["🇲🇽", "México", "Lugares e viagens"], ["🇵🇹", "Portugal", "Lugares e viagens"], ["🇦🇷", "Argentina", "Lugares e viagens"], ["🌆", "Cidade Grande", "Lugares e viagens"], ["🏡", "Vida no Campo", "Lugares e viagens"], ["🛖", "Aldeia", "Lugares e viagens"], ["🎸", "Rock", "Música e arte"], ["🎷", "Jazz", "Música e arte"], ["🎻", "Música Clássica", "Música e arte"], ["🥁", "Batucada", "Música e arte"], ["🎺", "Fanfarra", "Música e arte"], ["🎹", "Piano", "Música e arte"], ["🪗", "Forró", "Música e arte"], ["🎤", "Karaokê", "Música e arte"], ["💿", "Anos 80", "Música e arte"], ["🕺", "Discoteca", "Música e arte"], ["📻", "Rádio Antigo", "Música e arte"], ["🎨", "Pintura", "Música e arte"], ["🖍️", "Desenho", "Música e arte"], ["🎭", "Teatro", "Música e arte"], ["🩰", "Balé", "Música e arte"], ["🎶", "Samba", "Música e arte"], ["🪘", "Axé", "Música e arte"], ["📽️", "Cinema Antigo", "Música e arte"], ["🪕", "Música Sertaneja", "Música e arte"], ["🎧", "Festa Eletrônica", "Música e arte"], ["🪐", "Planetas", "Ciência e espaço"], ["🌌", "Galáxia", "Ciência e espaço"], ["🌎", "Planeta Terra", "Ciência e espaço"], ["🌕", "Lua", "Ciência e espaço"], ["☄️", "Cometa", "Ciência e espaço"], ["🛸", "Disco Voador", "Ciência e espaço"], ["👽", "Alienígenas", "Ciência e espaço"], ["🔭", "Observatório", "Ciência e espaço"], ["🧪", "Laboratório", "Ciência e espaço"], ["🧫", "Microscópio", "Ciência e espaço"], ["🧬", "DNA", "Ciência e espaço"], ["🤖", "Robôs", "Ciência e espaço"], ["💡", "Invenções", "Ciência e espaço"], ["🧲", "Ímãs", "Ciência e espaço"], ["⚡", "Eletricidade", "Ciência e espaço"], ["🦴", "Fósseis", "Ciência e espaço"], ["💎", "Pedras Preciosas", "Ciência e espaço"], ["🧮", "Matemática", "Ciência e espaço"], ["🌀", "Clima Maluco", "Ciência e espaço"], ["🛰️", "Satélite", "Ciência e espaço"], ["🧙", "Magos", "Fantasia e aventura"], ["🧚", "Fadas", "Fantasia e aventura"], ["🧜", "Sereias", "Fantasia e aventura"], ["🐉", "Dragões", "Fantasia e aventura"], ["🏴‍☠️", "Piratas", "Fantasia e aventura"], ["🤴", "Príncipes", "Fantasia e aventura"], ["👸", "Princesas", "Fantasia e aventura"], ["🧛", "Vampiros", "Fantasia e aventura"], ["🧟", "Zumbis", "Fantasia e aventura"], ["👻", "Fantasmas", "Fantasia e aventura"], ["🦸", "Super-heróis", "Fantasia e aventura"], ["🥷", "Ninjas", "Fantasia e aventura"], ["🤠", "Velho Oeste", "Fantasia e aventura"], ["🛡️", "Cavaleiros", "Fantasia e aventura"], ["👑", "Reino Encantado", "Fantasia e aventura"], ["🔮", "Bola de Cristal", "Fantasia e aventura"], ["🪄", "Mágica", "Fantasia e aventura"], ["🧞", "Gênio da Lâmpada", "Fantasia e aventura"], ["🧝", "Elfos", "Fantasia e aventura"], ["🦖", "Era dos Dinossauros", "Fantasia e aventura"], ["🎲", "Jogos de Tabuleiro", "Brincadeiras e hobbies"], ["🃏", "Cartas", "Brincadeiras e hobbies"], ["🧩", "Quebra-cabeça", "Brincadeiras e hobbies"], ["🎮", "Videogame", "Brincadeiras e hobbies"], ["🪀", "Ioiô", "Brincadeiras e hobbies"], ["🧸", "Ursinho de Pelúcia", "Brincadeiras e hobbies"], ["🪁", "Soltar Pipa", "Brincadeiras e hobbies"], ["📖", "Hora da Leitura", "Brincadeiras e hobbies"], ["🧶", "Tricô", "Brincadeiras e hobbies"], ["🪡", "Bordado", "Brincadeiras e hobbies"], ["🌱", "Jardinagem", "Brincadeiras e hobbies"], ["🎣", "Pescaria", "Brincadeiras e hobbies"], ["🧺", "Piquenique", "Brincadeiras e hobbies"], ["🛼", "Patins", "Brincadeiras e hobbies"], ["🎠", "Carrossel", "Brincadeiras e hobbies"], ["🫧", "Bolhas de Sabão", "Brincadeiras e hobbies"], ["🏮", "Lanternas", "Brincadeiras e hobbies"], ["🎐", "Sininhos de Vento", "Brincadeiras e hobbies"], ["📷", "Selfie", "Brincadeiras e hobbies"], ["🛍️", "Compras", "Brincadeiras e hobbies"]];
+const OURO=["Quem tiver esse número ganha uma salva de palmas da sala!","Quem tiver esse número escolhe a próxima música da festa!","Quem tiver esse número ganha o direito de cantar a próxima frase junto com o locutor!","Quem tiver esse número pode pedir um docinho ao organizador!","Quem tiver esse número é o rei ou a rainha da rodada: todos fazem reverência!","Quem tiver esse número escolhe alguém para dar um grito de guerra!","Quem tiver esse número ganha um abraço do vizinho da direita!"];
+const MALUCA=["Quem tiver esse número imita uma galinha!","Todo mundo de pé por 10 segundos!","Quem tiver esse número conta uma piada!","A sala inteira faz uma ola!","Quem tiver esse número faz uma dancinha de 5 segundos!","Todos batem palmas três vezes e gritam UHUU!","Quem tiver esse número fica em pose de estátua até a próxima bola!","Quem tiver esse número fala o nome de todo mundo da mesa!","Todo mundo dá tchau para a câmera imaginária!","Quem tiver esse número imita o locutor na próxima bola!","Quem tiver esse número canta o refrão de uma música!","Todo mundo fala BINGO bem baixinho, só para treinar!","Quem tiver esse número faz a risada mais estranha que conseguir!","Quem estiver de vermelho levanta a mão!","Quem tiver esse número troca de lugar com alguém da mesa ao lado!"];
+const GENERIC=["Quem tá com essa aí?","Marcou? Então grita!","Essa foi quentinha!","Atenção na cartela, pessoal!","Alguém aí ficou por uma?","Ninguém dorme no ponto!","Essa bola veio com vontade!","Olho vivo na cartela!","Tá esquentando!","Segura o coração!"];
+
+/* estado salvo no navegador */
+const KEY='bingo-globo-v2';
+let drawn=[], specials={}, muted=false, locutor=true, theme='', serie=Math.floor(1000+Math.random()*9000), ctitle='Bingo da Festa';
+let spinning=false, paused=false, ctx=null;
+try{const s=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem('bingo-globo-v1')||'null');if(s){
+  if(Array.isArray(s.drawn))drawn=s.drawn.filter(n=>Number.isInteger(n)&&n>=1&&n<=75);
+  if(s.specials&&typeof s.specials==='object')specials=s.specials;muted=!!s.muted;if(s.locutor===false)locutor=false;
+  if(typeof s.theme==='string')theme=s.theme;if(Number.isInteger(s.serie))serie=s.serie;if(typeof s.ctitle==='string')ctitle=s.ctitle}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({drawn,specials,muted,locutor,theme,serie,ctitle}))}catch(e){}};
+
+/* painel BINGO */
+$('board').innerHTML=[...L].map((c,i)=>`<div class="col" style="--c:${COL[i]}"><h2>${c}</h2>${
+  Array.from({length:15},(_,k)=>{const n=i*15+k+1;return `<div class="cell" id="c${n}">${n}</div>`}).join('')}</div>`).join('');
+
+/* 75 bolinhas no globo, das posições mais baixas para as mais altas */
+const ballsG=$('balls'), CX=150, CY=140, BR=7.4, slots=[];
+for(let row=-8;row<=8;row++)for(let col=-8;col<=8;col++){
+  const x=CX+col*15.4+(row&1?7.7:0), y=CY+row*13.4;
+  if(Math.hypot(x-CX,y-CY)<=100)slots.push({x:x+(Math.random()-.5)*2,y:y+(Math.random()-.5)*2});
+}
+slots.sort((a,b)=>b.y-a.y);
+const order=Array.from({length:75},(_,i)=>i+1).sort(()=>Math.random()-.5);
+const remaining=()=>order.filter(n=>!drawn.includes(n));
+const layout=list=>{const m={};list.forEach((n,i)=>m[n]=slots[i]);return m};
+let els={};
+function renderBalls(){
+  const list=remaining(), pos=layout(list);
+  ballsG.innerHTML=list.map(n=>`<g data-n="${n}" transform="translate(${pos[n].x.toFixed(1)} ${pos[n].y.toFixed(1)})"><circle r="${BR}" fill="${HEX[Math.floor((n-1)/15)]}"/><circle cx="-2.6" cy="-2.6" r="2.4" fill="#fff" opacity=".7"/></g>`).join('');
+  els={};ballsG.querySelectorAll('g').forEach(g=>els[g.dataset.n]=g);
+}
+const rot=(p,a)=>{const c=Math.cos(a),s=Math.sin(a),dx=p.x-CX,dy=p.y-CY;return{x:CX+dx*c-dy*s,y:CY+dx*s+dy*c}};
+
+/* efeitos sonoros (Web Audio API) */
+function ac(){if(!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){ctx=null}}if(ctx&&ctx.state==='suspended')ctx.resume().catch(()=>{});return ctx}
+function tone(f,t0,d,type,vol,f2){const a=ctx;if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);if(f2)o.frequency.linearRampToValueAtTime(f2,t0+d);
+  g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+0.015);g.gain.exponentialRampToValueAtTime(0.0001,t0+d);o.connect(g).connect(a.destination);o.start(t0);o.stop(t0+d+0.03)}
+let noiseBuf=null;
+function noise(t0,d,vol,hp){const a=ctx;if(!a)return;if(!noiseBuf){noiseBuf=a.createBuffer(1,a.sampleRate,a.sampleRate);const ch=noiseBuf.getChannelData(0);for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1}
+  const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=noiseBuf;f.type='highpass';f.frequency.value=hp||800;
+  g.gain.setValueAtTime(vol,t0);g.gain.exponentialRampToValueAtTime(0.0001,t0+d);s.connect(f).connect(g).connect(a.destination);s.start(t0);s.stop(t0+d+0.02)}
+const sfx=()=>!muted&&ctx;
+function tick(){if(sfx())tone(900+Math.random()*500,ctx.currentTime,0.05,'square',0.06)}
+function chime(){if(!sfx())return;const t=ctx.currentTime;[523.25,659.25,783.99,1046.5].forEach((f,i)=>tone(f,t+i*0.09,0.45,'triangle',0.18))}
+function drumroll(sec){if(!sfx())return;const t=ctx.currentTime;for(let i=0;i<sec*22;i++)noise(t+i/22,0.07,0.05+0.25*i/(sec*22),300);noise(t+sec,1.2,0.45,3000)}
+function fanfare(){if(!sfx())return;const t=ctx.currentTime;[[523,0,.15],[523,.16,.15],[523,.32,.15],[659,.48,.4],[523,.9,.15],[659,1.06,.15],[784,1.22,.9]].forEach(([f,s,d])=>{tone(f,t+s,d,'sawtooth',0.09);tone(f*2,t+s,d,'triangle',0.06)});noise(t+1.22,1,0.25,4000)}
+function sadTrombone(){if(!sfx())return;const t=ctx.currentTime;[[392,0,.35],[370,.38,.35],[349,.76,.35],[330,1.14,1]].forEach(([f,s,d],i)=>tone(f,t+s,d,'sawtooth',0.12,i===3?300:0))}
+
+/* locutor: voz do Claude quando disponível; senão a voz do navegador */
+let tts=null; cap('tts').then(t=>{tts=t;render()});
+const hasSynth=()=>'speechSynthesis' in window;
+const UN=['zero','um','dois','três','quatro','cinco','seis','sete','oito','nove','dez','onze','doze','treze','quatorze','quinze','dezesseis','dezessete','dezoito','dezenove'];
+const DZ=['','','vinte','trinta','quarenta','cinquenta','sessenta','setenta'];
+const words=n=>n<20?UN[n]:DZ[Math.floor(n/10)]+(n%10?' e '+UN[n%10]:'');
+const LS={B:'Bê',I:'I',N:'Ene',G:'Gê',O:'Ó'};
+let voiceName='';try{voiceName=localStorage.getItem('bingo-voz')||''}catch(e){}
+const ptVoices=()=>{if(!hasSynth())return[];const vs=speechSynthesis.getVoices().filter(v=>/^pt[-_]BR$/i.test(v.lang)||/brasil|brazil/i.test(v.name));
+  const score=v=>(/google/i.test(v.name)?0:/francisca|antonio|thalita|luciana|felipe|daniel/i.test(v.name)?1:/natural|online/i.test(v.name)?1:2)+(v.localService?0:0);
+  return vs.sort((a,b)=>score(a)-score(b))};
+const pickVoice=()=>{const pv=ptVoices();return pv.find(v=>v.name===voiceName)||pv[0]||(hasSynth()?speechSynthesis.getVoices().find(v=>/^pt/i.test(v.lang)):null)||null};
+function fillVoices(){
+  const pv=ptVoices(), sel=$('vsel');$('vselWrap').hidden=!pv.length;if(!pv.length)return;
+  const cur=pickVoice();
+  sel.innerHTML=pv.map(v=>`<option value="${esc(v.name)}"${cur&&v.name===cur.name?' selected':''}>${esc(v.name.replace(/Microsoft |Google |\(.*?\)| - .*$/g,'').trim()||v.name)}</option>`).join('');
+}
+function stopSpeech(){try{tts&&tts.stop()}catch(e){}try{hasSynth()&&speechSynthesis.cancel()}catch(e){}}
+function speak(text){
+  if(!locutor)return Promise.resolve();
+  const limit=wait(1800+text.length*95);
+  const viaSynth=()=>new Promise(res=>{if(!hasSynth())return res();try{
+    const u=new SpeechSynthesisUtterance(text);u.lang='pt-BR';u.rate=1.02;
+    const v=pickVoice();if(v)u.voice=v;
+    u.onend=u.onerror=()=>res();speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){res()}});
+  /* prioridade: voz em português do Brasil do navegador; a voz do Claude só se não houver nenhuma */
+  const p=(ptVoices().length||!tts)?viaSynth():tts.speak(text,{language:'pt-BR'}).catch(e=>{if(e&&(e.code==='not_granted'||e.code==='unavailable')){tts=null;return viaSynth()}});
+  return Promise.race([p,limit]);
+}
+
+/* temas */
+const hash=s=>{let h=5381;for(const c of s)h=(h*33+c.codePointAt(0))>>>0;return h};
+const TVARS=['--band','--bg','--panel','--off','--line','--offink'];
+function applyTheme(name){
+  const t=THEMES.find(x=>x[1]===name), r=document.documentElement.style;
+  theme=t?name:'';save();
+  if(!t){TVARS.forEach(v=>r.removeProperty(v));$('deco').innerHTML='';$('tlabel').textContent='Tema: Clássico';return}
+  const h=hash(name)%360;
+  r.setProperty('--band',`hsl(${h} 58% 28%)`);
+  r.setProperty('--bg',`light-dark(hsl(${h} 55% 94%),hsl(${h} 45% 8%))`);
+  r.setProperty('--panel',`light-dark(#fff,hsl(${h} 35% 12%))`);
+  r.setProperty('--off',`light-dark(hsl(${h} 32% 90%),hsl(${h} 30% 18%))`);
+  r.setProperty('--line',`light-dark(hsl(${h} 30% 83%),hsl(${h} 30% 23%))`);
+  r.setProperty('--offink',`light-dark(hsl(${h} 15% 56%),hsl(${h} 20% 50%))`);
+  $('tlabel').textContent=`Tema: ${t[0]} ${t[1]}`;
+  let s=hash(name+'x');const R=()=>((s=(s*1103515245+12345)>>>0)/4294967296);
+  $('deco').innerHTML=Array.from({length:22},(_,i)=>`<span style="left:${(R()*96).toFixed(1)}%;top:${(R()*94).toFixed(1)}%;font-size:${Math.round(26+R()*34)}px;animation-delay:-${(R()*7).toFixed(1)}s">${t[0]}</span>`).join('');
+}
+const CATS=[...new Set(THEMES.map(t=>t[2]))];
+let tcat='Todos';
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+function renderThemes(){
+  const q=norm($('tsearch').value.trim());
+  const list=THEMES.filter(t=>(tcat==='Todos'||t[2]===tcat)&&(!q||norm(t[1]+' '+t[2]).includes(q)));
+  $('tcount').textContent=`${THEMES.length} temas para escolher. ${list.length===THEMES.length?'':list.length+' encontrados.'}`;
+  $('chips').innerHTML=['Todos',...CATS].map(c=>`<button class="${c===tcat?'on':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
+  $('tgrid').innerHTML=(tcat==='Todos'&&!q?`<button data-t="" class="${theme?'':'on'}"><span class="e">🎱</span>Clássico<small>Padrão</small></button>`:'')+
+    list.map(t=>`<button data-t="${esc(t[1])}" class="${t[1]===theme?'on':''}"><span class="e">${t[0]}</span>${esc(t[1])}<small>${esc(t[2])}</small></button>`).join('')||'<p class="none">Nenhum tema com esse nome.</p>';
+}
+$('chips').onclick=e=>{const b=e.target.closest('button');if(b){tcat=b.dataset.cat;renderThemes()}};
+$('tsearch').oninput=renderThemes;
+$('tgrid').onclick=e=>{const b=e.target.closest('button');if(!b)return;applyTheme(b.dataset.t);closeM('mTheme');const t=THEMES.find(x=>x[1]===b.dataset.t);confetti(90,t?t[0]:null)};
+
+/* confete */
+const fx=$('fx'), fc=fx.getContext('2d');let parts=[],fxOn=false;
+function confetti(n,emoji){
+  if(reduce)return;
+  const W=fx.width=innerWidth,H=fx.height=innerHeight;
+  const em=emoji||(theme&&(THEMES.find(x=>x[1]===theme)||[])[0])||null;
+  for(let i=0;i<n;i++)parts.push({x:W/2+(Math.random()-.5)*W*.3,y:H*.35,vx:(Math.random()-.5)*16,vy:-Math.random()*16-4,r:Math.random()*6.28,vr:(Math.random()-.5)*.3,
+    c:rnd(HEX.concat(['#e9b42b'])),e:em&&Math.random()<.25?em:null,s:6+Math.random()*7});
+  if(!fxOn){fxOn=true;requestAnimationFrame(step)}
+}
+function step(){
+  const W=fx.width,H=fx.height;fc.clearRect(0,0,W,H);
+  parts=parts.filter(p=>p.y<H+40);
+  for(const p of parts){p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;fc.save();fc.translate(p.x,p.y);fc.rotate(p.r);
+    if(p.e){fc.font='28px serif';fc.fillText(p.e,-14,10)}else{fc.fillStyle=p.c;fc.fillRect(-p.s/2,-p.s/4,p.s,p.s/2)}fc.restore()}
+  if(parts.length)requestAnimationFrame(step);else{fxOn=false;fc.clearRect(0,0,W,H)}
+}
+
+/* render */
+function setFrase(n,full){const f=$('frase');f.classList.remove('wait');f.textContent=full?`“${FRASES[n-1]}…” é o ${letter(n)} - ${n}!`:`“${FRASES[n-1]}…”`}
+function showSpecial(n){
+  const sp=specials[n], es=$('especial'), ball=$('ball');
+  ball.classList.remove('ouro','maluca');ball.querySelector('.tag')?.remove();
+  if(!sp){es.className='especial';return}
+  ball.classList.add(sp.t);ball.insertAdjacentHTML('beforeend',`<span class="tag">${sp.t==='ouro'?'★ Bola de ouro':'★ Bola maluca'}</span>`);
+  $('esT').textContent=sp.t==='ouro'?'★ Bola de ouro!':'★ Bola maluca!';$('esX').textContent=sp.x;es.className='especial on '+sp.t;
+}
+function render(pop){
+  const last=drawn[drawn.length-1];
+  document.querySelectorAll('.cell.on,.cell.last,.cell.star').forEach(c=>c.classList.remove('on','last','star'));
+  drawn.forEach(n=>{const c=$('c'+n);c.classList.add('on');if(specials[n])c.classList.add('star')});
+  if(last)$('c'+last).classList.add('last');
+  const ball=$('ball');
+  if(!spinning||pop){
+    if(last){
+      ball.classList.remove('empty');ball.style.setProperty('--c',color(last));
+      $('bl').textContent=letter(last);$('bn').textContent=last;
+      $('btxt').textContent=`${letter(last)} - ${last}`;$('bsub').textContent=`Número ${last} da letra ${letter(last)}`;
+      setFrase(last,true);showSpecial(last);
+      if(pop){ball.classList.remove('pop');void ball.offsetWidth;ball.classList.add('pop')}
+    }else{
+      ball.classList.add('empty');ball.style.removeProperty('--c');$('bl').textContent='–';$('bn').textContent='?';
+      $('btxt').textContent='Pronto para começar';$('bsub').textContent='Aperte Sortear ou a tecla Espaço';
+      $('frase').classList.add('wait');$('frase').textContent='A frase de cada número aparece aqui';$('coment').textContent='';showSpecial(0);
+    }
+  }
+  if(!spinning)renderBalls();
+  const prev=drawn.slice(-6,-1).reverse();
+  $('prev').innerHTML=prev.length?prev.map(n=>`<li style="--c:${color(n)}"><b>${letter(n)}</b>${letter(n)} - ${n}${specials[n]?' ★':''}</li>`).join(''):'<li class="none" style="background:none;padding:0">Os números anteriores aparecem aqui</li>';
+  $('hist').innerHTML=drawn.length?drawn.map((n,i)=>`<li class="${specials[n]?'sp':''}" style="--c:${color(n)}"${specials[n]?` title="${esc(specials[n].x)}"`:''}><i>${i+1}º</i> · <b>${letter(n)} ${n}</b>${specials[n]?' ★':''}</li>`).join(''):'<li class="none" style="border:0;padding:0">Nenhum número sorteado ainda.</li>';
+  $('count').textContent=`${drawn.length} de 75 números sorteados`;
+  $('draw').disabled=spinning||paused||drawn.length>=75;
+  $('draw').textContent=paused?'Jogo pausado':drawn.length>=75?'Fim de jogo':'Sortear';
+  $('bingo').disabled=spinning;
+  $('mute').textContent=muted?'Efeitos sonoros: desligados':'Efeitos sonoros: ligados';$('mute').setAttribute('aria-pressed',String(muted));
+  const canVoice=!!tts||hasSynth();
+  $('voice').disabled=!canVoice;
+  $('voice').textContent=!canVoice?'Locutor indisponível':locutor?'Locutor: ligado':'Locutor: desligado';$('voice').setAttribute('aria-pressed',String(!locutor||!canVoice));
+}
+
+/* comentários sobre a sorte */
+function comment(n){
+  const list=drawn, len=list.length, prev=list[len-2], left=75-len, l=letter(n);
+  if(len===1)return 'Primeira bola da noite! Boa sorte a todos!';
+  if(left===0)return 'Acabaram as bolas! O globo está vazio.';
+  if(list.filter(m=>letter(m)===l).length===15)return `Coluna ${l} completa! Não sobrou nenhum ${l} no globo.`;
+  let k=1;for(let i=len-2;i>=0&&letter(list[i])===l;i--)k++;
+  if(k>=3)return `${k} bolas seguidas da letra ${l}! Esse globo tem um favorito.`;
+  if(prev&&Math.abs(prev-n)===1)return `Vizinhos! O ${Math.min(prev,n)} e o ${Math.max(prev,n)} saíram em sequência.`;
+  if(n===len)return `Coincidência! A bola ${n} saiu na ${n}ª rodada.`;
+  if(left===10)return 'Só restam 10 bolas no globo!';
+  if(left<=5)return `Últimas ${left} bolas… o coração acelera!`;
+  if(k===2)return `De novo o ${l}? Esse globo tem preferência!`;
+  for(const c of L){if(c===l)continue;const leftC=remaining().filter(m=>letter(m)===c).length;if(!leftC)continue;
+    let g=0;for(let i=len-1;i>=0&&letter(list[i])!==c;i--)g++;if(g>=9&&g===len-(list.map(letter).lastIndexOf(c)+1))return `A letra ${c} sumiu… já são ${g} bolas sem ela.`}
+  if(n%11===0)return 'Número de dígitos iguais, que bonito!';
+  return Math.random()<.4?rnd(GENERIC):'';
+}
+
+/* sorteio */
+function pick(){const left=remaining(), r=new Uint32Array(1);crypto.getRandomValues(r);return left[r[0]%left.length]}
+const eo=t=>1-Math.pow(1-t,3);
+async function draw(){
+  if(spinning||paused)return;
+  if(drawn.length>=75){over();return}
+  ac();stopSpeech();spinning=true;render();
+  $('coment').textContent='';$('especial').className='especial';
+  const n=pick(), before=remaining(), from=layout(before), to=layout(before.filter(m=>m!==n));
+  const speed={};before.forEach(m=>speed[m]=0.55+Math.random()*0.9);
+  const sus=!reduce&&drawn.length>0&&Math.random()<.3;
+  const fake=sus?rnd(before.filter(m=>m!==n)):0;
+  const dur=reduce?700:2400+Math.random()*1400+(sus?2000:0), A=360*(reduce?1:5)+Math.random()*360, P=.58;
+  const angAt=t=>!sus?A*eo(t):t<P?A*.62*eo(t/P):A*.62+A*.55*eo((t-P)/(1-P));
+  $('btxt').textContent='Girando…';$('bsub').textContent='';
+  await new Promise(done=>{
+    const t0=performance.now();let lastStep=0,said=0;
+    const frame=now=>{
+      const t=Math.min(1,(now-t0)/dur), ang=angAt(t), w=Math.pow(t,4), rad=ang*Math.PI/180;
+      $('cage').style.transform=`rotate(${ang}deg)`;
+      const st=Math.floor(ang/24);if(st!==lastStep){lastStep=st;tick()}
+      if(sus){
+        if(t>P-.14&&t<P+.04&&said<1){said=1;$('btxt').textContent='Quase… quase…'}
+        if(t>=P+.04&&said<2){said=2;$('btxt').textContent='Ops! Voltou pro globo!';$('globe').classList.add('shake');setTimeout(()=>$('globe').classList.remove('shake'),500);if(sfx())tone(220,ctx.currentTime,.25,'square',.08,120)}
+      }
+      before.forEach(m=>{
+        const el=els[m];if(!el)return;
+        const r=rot(from[m],rad*speed[m]);let x,y,op=1;
+        if(m===n){
+          const k=Math.max(0,(t-.78)/.22);x=r.x+(280-r.x)*k;y=r.y+(150-r.y)*k;op=1-Math.max(0,(t-.9)/.1);
+          if(k>0){el.parentNode.appendChild(el);el.querySelector('circle').setAttribute('r',BR*(1+k*.6))}
+        }else{
+          x=r.x*(1-w)+to[m].x*w;y=r.y*(1-w)+to[m].y*w;
+          if(m===fake&&t>P-.16&&t<P+.06){const k=Math.sin(Math.PI*(t-(P-.16))/.22)*.6;x+=(280-x)*k;y+=(150-y)*k;el.parentNode.appendChild(el)}
+        }
+        el.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)})`);el.setAttribute('opacity',op.toFixed(2));
+      });
+      if(t<1)requestAnimationFrame(frame);else done();
+    };
+    requestAnimationFrame(frame);
+  });
+  /* a frase vem antes do número */
+  setFrase(n,false);$('btxt').textContent='E o número é…';$('bsub').textContent='';
+  if(sus)drumroll(1.5);
+  await Promise.all([speak(FRASES[n-1]+'…'),wait(reduce?300:sus?1700:1100)]);
+  drawn.push(n);
+  const lastSp=specials[drawn[drawn.length-2]];
+  if(drawn.length>2&&!lastSp&&Math.random()<.12){const t=Math.random()<.5?'ouro':'maluca';specials[n]={t,x:rnd(t==='ouro'?OURO:MALUCA)}}
+  spinning=false;save();render(true);
+  if(sus&&sfx())noise(ctx.currentTime,1,.35,3500);
+  chime();
+  const c=comment(n);$('coment').textContent=c;
+  const sp=specials[n];
+  if(sp){confetti(70);if(sfx())[784,988,1175,1568].forEach((f,i)=>tone(f,ctx.currentTime+.5+i*.08,.3,'triangle',.12))}
+  speak(`Na letra ${LS[letter(n)]}, número ${words(n)}!`+(sp?` ${sp.t==='ouro'?'Bola de ouro!':'Bola maluca!'} ${sp.x}`:'')+(c?' '+c:''));
+  if(drawn.length>=75)setTimeout(over,1500);
+}
+
+/* janelas */
+let lastFocus=null;
+function openM(id){lastFocus=document.activeElement;$(id).classList.add('open');const f=$(id).querySelector('input:not([type=radio]),button:not(.x)');f&&f.focus()}
+function closeM(id){const m=$(id);if(!m.classList.contains('open'))return;m.classList.remove('open');if(id==='mCheck'&&paused){paused=false;render()}lastFocus&&lastFocus.focus&&lastFocus.focus()}
+document.querySelectorAll('.modal').forEach(m=>{m.addEventListener('click',e=>{if(e.target===m||e.target.closest('[data-close]'))closeM(m.id)})});
+function modal(title,text,buttons){
+  $('mt').textContent=title;$('mp').textContent=text;
+  $('mb').innerHTML=buttons.map((b,i)=>`<button class="${b.main?'main-btn':'ghost'}" data-i="${i}">${esc(b.label)}</button>`).join('');
+  $('mb').querySelectorAll('button').forEach(el=>el.onclick=()=>{closeM('modal');const f=buttons[+el.dataset.i].act;if(f)f()});
+  openM('modal');
+}
+function over(){modal('Fim de jogo!','Todos os 75 números foram sorteados. Para jogar de novo, reinicie o globo.',[{label:'Fechar'},{label:'Reiniciar',main:true,act:reset}])}
+function reset(){stopSpeech();drawn=[];specials={};paused=false;save();render()}
+
+/* cartelas: geradas a partir da série e do número, para poder conferir depois */
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function cardOf(s,id){
+  const r=rng(s*100003+id*7919+17), g=[];
+  for(let c=0;c<5;c++){const pool=Array.from({length:15},(_,i)=>c*15+i+1);for(let i=14;i>0;i--){const j=Math.floor(r()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+    const pick=pool.slice(0,c===2?4:5).sort((a,b)=>a-b);if(c===2)pick.splice(2,0,0);g.push(pick)}
+  return g; /* g[coluna][linha], 0 = LIVRE */
+}
+function loadJsPDF(){
+  if(window.jspdf)return Promise.resolve();
+  return new Promise((ok,bad)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=ok;s.onerror=()=>bad(new Error('load'));document.head.appendChild(s)});
+}
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+async function genPdf(){
+  const st=$('pdfStatus'), q=Math.max(1,Math.min(1000,parseInt($('qty').value,10)||0)), s=Math.max(1,Math.min(99999,parseInt($('serie').value,10)||serie));
+  ctitle=$('ctitle').value.trim()||'Bingo';serie=s;save();$('qty').value=q;$('serie').value=s;$('ckSerie').value=s;
+  $('genPdf').disabled=true;st.textContent='Carregando o gerador de PDF…';
+  try{await loadJsPDF()}catch(e){st.textContent='Não consegui carregar o gerador de PDF. Verifique a internet e tente de novo.';$('genPdf').disabled=false;return}
+  st.textContent=`Montando ${q} cartelas…`;await wait(30);
+  const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'});
+  const pos=[[10,12],[108,12],[10,154],[108,154]], cell=17, gw=cell*5;
+  for(let i=0;i<q;i++){
+    if(i&&i%4===0)doc.addPage();
+    const [x,y]=pos[i%4], x0=x+(92-gw)/2, g=cardOf(s,i+1);
+    doc.setDrawColor(200);doc.setLineWidth(.3);doc.roundedRect(x,y,92,134,4,4);
+    doc.setTextColor(30);doc.setFont('helvetica','bold');doc.setFontSize(14);doc.text(ctitle,x+46,y+9,{align:'center',baseline:'middle'});
+    for(let c=0;c<5;c++){doc.setFillColor(...rgb(HEX[c]));doc.rect(x0+c*cell,y+15,cell,12,'F');doc.setTextColor(255);doc.setFontSize(20);doc.text(L[c],x0+c*cell+cell/2,y+21.3,{align:'center',baseline:'middle'})}
+    for(let c=0;c<5;c++)for(let r=0;r<5;r++){
+      const cx=x0+c*cell, cy=y+27+r*cell, v=g[c][r];
+      if(!v){doc.setFillColor(...rgb('#e9b42b'));doc.rect(cx,cy,cell,cell,'F');doc.setTextColor(60,38,0);doc.setFontSize(9);doc.text('LIVRE',cx+cell/2,cy+cell/2,{align:'center',baseline:'middle'})}
+      else{doc.setTextColor(25);doc.setFontSize(19);doc.text(String(v),cx+cell/2,cy+cell/2+.4,{align:'center',baseline:'middle'})}
+      doc.setDrawColor(60);doc.setLineWidth(.4);doc.rect(cx,cy,cell,cell);
+    }
+    doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(90);
+    doc.text(`Série ${s}  ·  Cartela ${String(i+1).padStart(3,'0')}`,x+46,y+27+gw+8,{align:'center',baseline:'middle'});
+  }
+  const blob=doc.output('blob'), name=`cartelas-bingo-serie-${s}.pdf`;
+  const dl=await cap('downloads');
+  try{
+    if(dl){await dl.save({filename:name,data:blob})}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+    st.textContent=`Pronto! ${q} cartelas, série ${s}, em ${Math.ceil(q/4)} folha${q>4?'s':''}. Guarde a série para conferir o bingo.`;
+  }catch(e){st.textContent=e&&e.code==='declined'?'Download cancelado.':'Não foi possível salvar o arquivo aqui. Abra a página no navegador de um computador e tente de novo.'}
+  $('genPdf').disabled=false;
+}
+
+/* conferir bingo */
+let ckTab='c';
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{ckTab=b.dataset.tab;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));$('paneC').hidden=ckTab!=='c';$('paneM').hidden=ckTab!=='m';$('ckOut').innerHTML=''});
+function verdict(ok,msg){
+  if(ok){confetti(220);fanfare();speak('Bingo válido! Parabéns!')}else{sadTrombone();speak('Alarme falso! O jogo continua.')}
+  return `<p class="res ${ok?'ok':'no'}">${ok?'BINGO VÁLIDO! 🎉':'Alarme falso!'}</p><p style="margin:0;font-weight:700">${esc(msg)}</p>`;
+}
+function doCheck(){
+  const out=$('ckOut'), has=n=>!n||drawn.includes(n);
+  if(ckTab==='m'){
+    const nums=[...new Set(($('ckList').value.match(/\d+/g)||[]).map(Number).filter(n=>n>=1&&n<=75))];
+    if(!nums.length){out.innerHTML='<p class="status">Digite os números da cartela.</p>';return}
+    const miss=nums.filter(n=>!drawn.includes(n));
+    out.innerHTML=`<div class="radios">${nums.map(n=>`<span style="color:${drawn.includes(n)?'var(--G)':'var(--B)'};font-weight:800">${letter(n)} ${n} ${drawn.includes(n)?'✓':'✗'}</span>`).join('')}</div>`+
+      verdict(!miss.length,miss.length?`Ainda não saiu: ${miss.join(', ')}.`:`Todos os ${nums.length} números já foram sorteados.`);
+    return;
+  }
+  const s=parseInt($('ckSerie').value,10), id=parseInt($('ckNum').value,10);
+  if(!s||!id){out.innerHTML='<p class="status">Informe a série e o número da cartela impressos no rodapé.</p>';return}
+  const g=cardOf(s,id), rule=document.querySelector('input[name=rule]:checked').value;
+  const lines=[];for(let i=0;i<5;i++){lines.push({n:`a linha ${i+1}`,na:`na linha ${i+1}`,c:[0,1,2,3,4].map(c=>[c,i])});lines.push({n:`a coluna ${L[i]}`,na:`na coluna ${L[i]}`,c:[0,1,2,3,4].map(r=>[i,r])})}
+  lines.push({n:'a diagonal',na:'na diagonal',c:[0,1,2,3,4].map(i=>[i,i])},{n:'a diagonal',na:'na diagonal',c:[0,1,2,3,4].map(i=>[i,4-i])});
+  const all={n:'a cartela cheia',na:'na cartela',c:[].concat(...[0,1,2,3,4].map(c=>[0,1,2,3,4].map(r=>[c,r])))};
+  const cand=rule==='cheia'?[all]:lines, missOf=l=>l.c.map(([c,r])=>g[c][r]).filter(v=>!has(v));
+  const best=cand.map(l=>({l,m:missOf(l)})).sort((a,b)=>a.m.length-b.m.length)[0];
+  const ok=!best.m.length, win=new Set(ok?best.l.c.map(([c,r])=>c+','+r):[]);
+  let h=`<div class="mini">${[...L].map((c,i)=>`<div class="h" style="--c:${COL[i]}">${c}</div>`).join('')}`;
+  for(let r=0;r<5;r++)for(let c=0;c<5;c++){const v=g[c][r];h+=`<div class="${!v?'free':drawn.includes(v)?'on':''} ${win.has(c+','+r)?'win':''}">${v||'LIVRE'}</div>`}
+  out.innerHTML=h+'</div>'+verdict(ok,ok?`Série ${s}, cartela ${id}: fechou ${best.l.n}.`:`Série ${s}, cartela ${id}: ${best.l.na} ainda falta${best.m.length>1?'m':''} ${best.m.join(', ')}.`);
+}
+
+/* botões e teclas */
+$('draw').onclick=draw;
+$('bingo').onclick=()=>{ac();stopSpeech();if(drawn.length&&!spinning){paused=true;render()}confetti(160);fanfare();speak('Bingo! Bingo! Vamos conferir a cartela!');$('ckOut').innerHTML='';$('ckSerie').value=serie;openM('mCheck')};
+$('reset').onclick=()=>{if(spinning)return;modal('Reiniciar o jogo?','O painel, o histórico e o número em destaque serão apagados.',[{label:'Cancelar'},{label:'Reiniciar',main:true,act:reset}])};
+$('mute').onclick=()=>{muted=!muted;save();render();if(!muted){ac();tick()}};
+$('voice').onclick=()=>{locutor=!locutor;save();render();if(locutor)speak('Locutor ligado!');else stopSpeech()};
+$('openTheme').onclick=()=>{$('tsearch').value='';renderThemes();openM('mTheme')};
+$('openCards').onclick=()=>{$('serie').value=serie;$('ctitle').value=ctitle;$('pdfStatus').textContent='';openM('mCards')};
+$('openCheck').onclick=()=>{$('ckOut').innerHTML='';$('ckSerie').value=serie;openM('mCheck')};
+$('genPdf').onclick=genPdf;$('doCheck').onclick=doCheck;
+$('ckNum').addEventListener('keydown',e=>{if(e.key==='Enter')doCheck()});
+document.addEventListener('keydown',e=>{
+  const open=document.querySelector('.modal.open');
+  if(e.key==='Escape'&&open){closeM(open.id);return}
+  if(e.code==='Space'&&!open&&!(e.target instanceof HTMLButtonElement)&&!/INPUT|TEXTAREA/.test(e.target.tagName)){e.preventDefault();draw()}
+});
+$('vsel').onchange=e=>{voiceName=e.target.value;try{localStorage.setItem('bingo-voz',voiceName)}catch(_){}locutor=true;save();render();speak('Olá! Eu sou o locutor do bingo.')};
+if(hasSynth())try{speechSynthesis.getVoices();fillVoices();speechSynthesis.onvoiceschanged=()=>{fillVoices();render()}}catch(e){}
+applyTheme(theme);
+render();
+}
+</script>
+</body>
+</html>
